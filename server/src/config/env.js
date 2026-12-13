@@ -12,7 +12,9 @@ export const env = {
   mongodbUri: (process.env.MONGODB_URI || '').trim(),
   gnaniApiKey: (process.env.GNANI_API_KEY || '').trim(),
   gnaniBaseUrl: (process.env.GNANI_BASE_URL || 'https://api.vachana.ai').replace(/\/+$/, ''),
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  clientOrigin:
+    process.env.CLIENT_ORIGIN ||
+    'https://hidden-cake-0919.anubhavcn707.workers.dev,http://localhost:5173',
 };
 
 export function getServiceStatus() {

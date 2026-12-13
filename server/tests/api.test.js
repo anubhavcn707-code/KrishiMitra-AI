@@ -82,4 +82,30 @@ test('Express API health, voice status, dashboard stats, and escalation evaluati
   const sttRes = await invokeApp(app, { method: 'POST', url: '/api/voice/stt' });
   assert.equal(sttRes.status, 400);
   assert.equal(sttRes.json.errorCode, 'MISSING_AUDIO');
+
+  const corsRes = await invokeApp(app, {
+    method: 'GET',
+    url: '/api/health',
+    headers: { origin: 'https://hidden-cake-0919.anubhavcn707.workers.dev' },
+  });
+  assert.equal(corsRes.status, 200);
+  assert.equal(
+    corsRes.headers['access-control-allow-origin'],
+    'https://hidden-cake-0919.anubhavcn707.workers.dev'
+  );
+  assert.equal(corsRes.headers['cross-origin-resource-policy'], 'cross-origin');
+
+  const preflightRes = await invokeApp(app, {
+    method: 'OPTIONS',
+    url: '/api/reports',
+    headers: {
+      origin: 'https://hidden-cake-0919.anubhavcn707.workers.dev',
+      'access-control-request-method': 'POST',
+    },
+  });
+  assert.equal(preflightRes.status, 204);
+  assert.equal(
+    preflightRes.headers['access-control-allow-origin'],
+    'https://hidden-cake-0919.anubhavcn707.workers.dev'
+  );
 });

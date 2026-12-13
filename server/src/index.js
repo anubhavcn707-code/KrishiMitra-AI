@@ -14,22 +14,46 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const RUNTIME_PORT_FILE = path.resolve(__dirname, '../../.dev-server-port');
 
+const PRODUCTION_FRONTEND_ORIGIN = 'https://hidden-cake-0919.anubhavcn707.workers.dev';
+
+function normalizeOrigin(origin) {
+  return String(origin || '').trim().replace(/\/+$/, '');
+}
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
-  const allowedOrigins = env.clientOrigin.split(',').map((s) => s.trim());
   app.use(
-    cors({
-      origin: (origin, cb) => {
-        if (!origin || allowedOrigins.includes(origin) || /^https?:\/\/localhost:\d+$/.test(origin)) {
-          return cb(null, true);
-        }
-        return cb(new Error('Not allowed by CORS'));
-      },
-      credentials: true,
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
+
+  const configuredOrigins = env.clientOrigin
+    .split(',')
+    .map(normalizeOrigin)
+    .filter(Boolean);
+  const allowedOrigins = new Set([PRODUCTION_FRONTEND_ORIGIN, ...configuredOrigins]);
+
+  const corsOptions = {
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      const cleanOrigin = normalizeOrigin(origin);
+      if (allowedOrigins.has(cleanOrigin) || /^https?:\/\/localhost:\d+$/.test(cleanOrigin)) {
+        return cb(null, true);
+      }
+      const err = new Error(`Origin ${origin} is not allowed by CORS`);
+      err.statusCode = 403;
+      err.errorCode = 'CORS_FORBIDDEN';
+      return cb(err);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (req, res) => {

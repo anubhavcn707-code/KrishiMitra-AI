@@ -1,4 +1,30 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const PRODUCTION_BACKEND_ORIGIN = 'https://krishimitra-ai-9579.onrender.com';
+
+function resolveApiBase() {
+  const configured = (import.meta.env.VITE_API_URL || '').trim();
+  if (configured) {
+    const cleaned = configured.replace(/\/+$/, '');
+    return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+  }
+  if (import.meta.env.PROD) {
+    return `${PRODUCTION_BACKEND_ORIGIN}/api`;
+  }
+  return '/api';
+}
+
+function resolveWsBase(apiBase) {
+  if (/^https?:\/\//i.test(apiBase)) {
+    return apiBase.replace(/\/api$/i, '').replace(/^http/i, 'ws');
+  }
+  if (typeof window !== 'undefined') {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}`;
+  }
+  return '';
+}
+
+export const API_BASE = resolveApiBase();
+export const WS_BASE = resolveWsBase(API_BASE);
 
 async function handleJsonResponse(res) {
   const data = await res.json().catch(() => ({}));
@@ -24,7 +50,8 @@ export async function processVoiceAudio({
   conversationHistory = [],
 }) {
   const form = new FormData();
-  form.append('audio', audioBlob, 'farmer-speech.wav');
+  const filename = audioBlob instanceof File && audioBlob.name ? audioBlob.name : 'farmer-speech.wav';
+  form.append('audio', audioBlob, filename);
   form.append('languageCode', languageCode);
   form.append('currentDraft', JSON.stringify(currentDraft));
   form.append('conversationHistory', JSON.stringify(conversationHistory));
